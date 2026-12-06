@@ -1,4 +1,4 @@
-const CACHE = "late-arrival-shell-v7";
+const CACHE = "late-arrival-shell-v8";
 const SHELL = ["./manifest.json"];
 
 self.addEventListener("install", e => {
@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
   const isAppShellPage = e.request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html");
   if (isAppShellPage) {
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-store" })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
