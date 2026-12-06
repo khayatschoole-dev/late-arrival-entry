@@ -900,6 +900,7 @@ async function loadTodayLog(){
       return;
     }
     const box = $("todayList");
+    rows.sort((a, b) => compareClass(a.class, b.class) || (a.student_name || "").localeCompare(b.student_name || "", "ar"));
     rows.forEach(r=>{
       const item = document.createElement("div");
       item.className = "mine-item";
@@ -1062,6 +1063,21 @@ async function printAllSheets(){
 }
 
 
+/* ===================== ترتيب الفصول الموحّد ===================== */
+const GRADE_ORDER = ["الأول متوسط","الثاني متوسط","الثالث متوسط"];
+function classParts(label){
+  const t = String(label || "").replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
+    .replace(/[\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim();
+  let gi = GRADE_ORDER.findIndex(g => t.includes(g));
+  if(gi < 0){ if(/أول|اول/.test(t)) gi = 0; else if(/ثاني/.test(t)) gi = 1; else if(/ثالث/.test(t)) gi = 2; else gi = 99; }
+  const m = t.match(/(\d+)\s*$/) || t.match(/(\d+)/);
+  return { gi, sec: m ? Number(m[1]) : 999, t };
+}
+function compareClass(a, b){
+  const x = classParts(a), y = classParts(b);
+  return (x.gi - y.gi) || (x.sec - y.sec) || x.t.localeCompare(y.t, "ar");
+}
+
 /* ===================== تقرير التأخر الصباحي اليومي ===================== */
 async function fetchDailyLate(iso){
   const url = SUPABASE_URL + "/rest/v1/late_arrivals?vdate=eq." + encodeURIComponent(iso)
@@ -1089,11 +1105,8 @@ function dailyReportHTML(iso, rows){
     if(!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   });
-  const keys = [...groups.keys()].sort((a, b) => {
-    const [ga, sa] = a.split(" - "), [gb, sb] = b.split(" - ");
-    const ia = gOrder.indexOf(ga), ib = gOrder.indexOf(gb);
-    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || (Number(sa) - Number(sb)) || a.localeCompare(b, "ar");
-  });
+  const keys = [...groups.keys()].sort(compareClass);
+  groups.forEach(arr => arr.sort((a, b) => (a.student_name || "").localeCompare(b.student_name || "", "ar")));
 
   const gradeCount = {};
   rows.forEach(r => { const g = (r.class || "").split(" - ")[0].trim(); if(g) gradeCount[g] = (gradeCount[g] || 0) + 1; });
